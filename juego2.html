@@ -1,0 +1,151 @@
+
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Farm Survival Game</title>
+<style>
+html,body{margin:0;background:#111}
+canvas{
+  display:block;
+  margin:20px auto;
+  background:#1f5a2a;
+  border:3px solid #333;
+}
+</style>
+</head>
+
+<body>
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = 600;
+canvas.height = 600;
+
+const W = canvas.width;
+const H = canvas.height;
+
+let animals = [];
+let foods = [];
+
+let score = 0;
+let paused = false;
+
+const ENERGY_MAX = 100;
+
+class Animal{
+  constructor(x,y){
+    this.x=x;
+    this.y=y;
+
+    this.r=8;
+    this.angle=Math.random()*6.28;
+    this.speed=1.2;
+
+    this.energy=80;
+    this.age=0;
+
+    this.color=`hsl(${Math.random()*360},70%,60%)`;
+  }
+
+  update(){
+
+    this.age+=0.01;
+    this.energy-=0.05;
+
+    this.angle += (Math.random()-0.5)*0.2;
+
+    this.x+=Math.cos(this.angle)*this.speed;
+    this.y+=Math.sin(this.angle)*this.speed;
+
+    if(this.x<0||this.x>W) this.angle=Math.PI-this.angle;
+    if(this.y<0||this.y>H) this.angle=-this.angle;
+
+    for(let i=foods.length-1;i>=0;i--){
+      const f=foods[i];
+      const dx=this.x-f.x;
+      const dy=this.y-f.y;
+
+      if(dx*dx+dy*dy<100){
+        this.energy=Math.min(ENERGY_MAX,this.energy+40);
+        foods.splice(i,1);
+        score+=10;
+      }
+    }
+  }
+
+  draw(){
+    ctx.fillStyle=this.color;
+    ctx.beginPath();
+    ctx.arc(this.x,this.y,this.r,0,6.28);
+    ctx.fill();
+  }
+}
+
+class Food{
+  constructor(x,y){
+    this.x=x;
+    this.y=y;
+  }
+
+  draw(){
+    ctx.fillStyle="#ffd34d";
+    ctx.beginPath();
+    ctx.arc(this.x,this.y,4,0,6.28);
+    ctx.fill();
+  }
+}
+
+
+for(let i=0;i<20;i++)
+  animals.push(new Animal(Math.random()*W,Math.random()*H));
+
+for(let i=0;i<40;i++)
+  foods.push(new Food(Math.random()*W,Math.random()*H));
+
+
+canvas.onclick=(e)=>{
+  const rect=canvas.getBoundingClientRect();
+  foods.push(new Food(e.clientX-rect.left,e.clientY-rect.top));
+};
+
+window.onkeydown=(e)=>{
+  if(e.key==="p") paused=!paused;
+  if(e.key==="a")
+    animals.push(new Animal(Math.random()*W,Math.random()*H));
+};
+
+
+function loop(){
+
+  requestAnimationFrame(loop);
+
+  if(paused) return;
+
+  ctx.fillStyle="#1f5a2a";
+  ctx.fillRect(0,0,W,H);
+
+  for(const f of foods) f.draw();
+
+  for(let i=animals.length-1;i>=0;i--){
+    const a=animals[i];
+    a.update();
+    a.draw();
+
+    if(a.energy<=0) animals.splice(i,1);
+  }
+
+  ctx.fillStyle="white";
+  ctx.font="14px sans-serif";
+  ctx.fillText("Animals: "+animals.length,10,20);
+  ctx.fillText("Score: "+score,10,40);
+  ctx.fillText("Click = comida | A = animal | P = pausa",10,60);
+}
+
+loop();
+</script>
+</body>
+</html>
